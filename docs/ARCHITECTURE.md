@@ -264,7 +264,7 @@ All component `<style>` blocks consume these tokens instead of hard-coded colors
 
 | Channel | Mechanism | Purpose |
 | ------- | --------- | ------- |
-| Wails bindings | Generated TypeScript stubs in `frontend/wailsjs/` | Direct calls from Vue to Go methods (`SearchWithProgress`, `CancelSearch`, `ReplaceInFiles`, `SelectDirectory`, `ValidateDirectory`, `ReadFile`, `OpenInEditorByName`, `OpenInDefaultEditor`, `ExportSearchResults`, `GetInitialLogs`, `GetNewLogs`, `GetAllSymbols`, `SearchSymbols`, `ClearSymbolCache`, `GetKnownTextExtensions`) |
+| Wails bindings | Generated TypeScript stubs in `frontend/bindings/`, imported as `@wails/go/main/App` | Direct calls from Vue to Go methods (`SearchWithProgress`, `CancelSearch`, `ReplaceInFiles`, `SelectDirectory`, `ValidateDirectory`, `ReadFile`, `OpenInEditorByName`, `OpenInDefaultEditor`, `ExportSearchResults`, `GetInitialLogs`, `GetNewLogs`, `GetAllSymbols`, `SearchSymbols`, `ClearSymbolCache`, `GetKnownTextExtensions`) |
 | Wails events | `EventsOn` / `EventsEmit` | Search progress (`search-progress`, carrying `SearchProgress` — `FailedPaths` on the terminal `completed` event only), streamed result batches (`search-results`, carrying `SearchResultBatch{seq, results}`), replace progress (`replace-progress`, carrying `ReplaceProgress{phase, …}`), symbol-scan progress (`symbol-progress`), editor detection (`editor-detection-start`/`-progress`/`-complete`), and the one-shot `app-ready` |
 | Log composable | `useLogStreaming()` calls `GetInitialLogs()` / `GetNewLogs()` | Log streaming via IPC (no HTTP server) |
 

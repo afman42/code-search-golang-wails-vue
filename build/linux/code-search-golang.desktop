@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=code-search-golang
+Exec=code-search-golang
+Icon=code-search-golang
+Categories=Development;
+Terminal=false
+Keywords=wails
+Version=1.0
+StartupNotify=false

@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": [
-    "wailsjs/**",
+    "bindings/**",
     "src/components/index.ts",
     "src/components/ui/index.ts",
     "src/composables/index.ts",

@@ -15,6 +15,7 @@
     "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
+    "@wailsio/runtime": "3.1.0",
     "dompurify": "^3.4.0",
     "highlight.js": "^11.11.1",
     "vue": "^3.5.0"

@@ -1,15 +1,6 @@
 // Browser-mode mock for the Wails Go backend.
 //
-// The generated bindings in wailsjs/ call window.go.main.App.* and
-// window.runtime.*, which only exist inside the Wails WebView. When the Vue
-// frontend is served over plain HTTP (vite dev / Playwright E2E), those globals
-// are absent, so IsAppReady() rejects, file reads fail, and search never
-// returns — the app renders a black/empty screen.
-//
-// This module installs a faithful in-browser stand-in so the full
-// search -> results -> preview and symbol-search UX flows can be driven end to
-// end without the Go process. It is only loaded when VITE_WAILS_MOCK is set
-// (see main.ts); production Wails builds never import it.
+// Vite routes the service and event imports here only in dev:mock mode.
 
 import type { SearchRequest, SearchResult, SymbolInfo, ReplaceRequest, ReplaceResult, FileReplacement } from "@/types";
 import { EDITOR_CATALOG } from "@/constants/editors";
@@ -522,69 +513,18 @@ const App: MockApp = {
   }),
 };
 
-// Editor "Open in X" bindings — all no-ops in the browser. Only the generic
-// dispatcher and the default-editor binding remain on the backend; the
-// per-editor OpenInX wrappers were removed in favor of OpenInEditorByName.
-const editorOpeners = ["OpenInDefaultEditor", "OpenInEditorByName"];
-
-interface WailsRuntime {
-  EventsOn(name: string, cb: EventCallback): () => void;
-  EventsOnMultiple(name: string, cb: EventCallback, max: number): () => void;
-  EventsOnce(name: string, cb: EventCallback): () => void;
-  EventsOff(name: string, ...more: string[]): void;
-  EventsEmit(name: string, ...data: unknown[]): void;
-  LogPrint(m: string): void;
-  LogTrace(m: string): void;
-  LogDebug(m: string): void;
-  LogInfo(m: string): void;
-  Warning(m: string): void;
-  LogError(m: string): void;
-  LogFatal(m: string): void;
-  WindowSetTitle(title: string): void;
-  Environment(): Promise<{ buildType: string; platform: string; arch: string }>;
-}
-
-interface WailsWindow extends Window {
-  go?: { main: { App: MockApp } };
-  runtime?: WailsRuntime;
-}
+export const {
+  IsAppReady, SearchWithProgress, CancelSearch, ExportSearchResults, ReplaceInFiles,
+  ClearSymbolCache, ReadFile, ReadFileLog, ShowInFolder, GetAllSymbols, SearchSymbols,
+  SelectDirectory, ValidateDirectory, GetDirectoryContents, GetKnownTextExtensions,
+  GetInitialLogs, GetNewLogs, GetAvailableEditors, GetEditorDetectionStatus,
+} = App;
+export const OpenInDefaultEditor = async () => {};
+export const OpenInEditorByName = async () => {};
+export const LogFrontend = async () => {};
+export { on as EventsOn };
 
 export function installWailsMock(): void {
-  const w = window as WailsWindow;
-  if (w.runtime && w.go) return; // real Wails present — never override.
-
-  const app: MockApp = { ...App };
-  for (const name of editorOpeners) {
-    if (!(name in app)) app[name] = async () => null;
-  }
-
-  w.go = { main: { App: app } };
-  w.runtime = {
-    EventsOn: on,
-    EventsOnMultiple: (name, cb) => on(name, cb),
-    EventsOnce: (name, cb) => {
-      const dispose = on(name, (...d: unknown[]) => {
-        dispose();
-        cb(...d);
-      });
-      return dispose;
-    },
-    EventsOff: (name, ...more) => {
-      off(name);
-      more.forEach((n) => off(n));
-    },
-    EventsEmit: emit,
-    LogPrint: (m) => console.log("[wails]", m),
-    LogTrace: (m) => console.log("[wails:trace]", m),
-    LogDebug: (m) => console.debug("[wails:debug]", m),
-    LogInfo: (m) => console.info("[wails:info]", m),
-    Warning: (m) => console.warn("[wails:warn]", m),
-    LogError: (m) => console.error("[wails:error]", m),
-    LogFatal: (m) => console.error("[wails:fatal]", m),
-    WindowSetTitle: () => {},
-    Environment: async () => ({ buildType: "mock", platform: "web", arch: "wasm" }),
-  };
-
   // Fire app-ready shortly after install so App.vue's event path is exercised
   // (IsAppReady() also resolves true, so the UI shows regardless).
   setTimeout(() => emit("app-ready", { status: "ready", timestamp: Date.now() }), 0);

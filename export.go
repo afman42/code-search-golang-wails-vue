@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/sirupsen/logrus"
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // ErrNoResultsToExport is returned when export is requested with no results.
@@ -48,15 +48,12 @@ func (a *App) ExportSearchResults(results []SearchResult, format string) (string
 		"filename": defaultName,
 	})
 
-	dialogOptions := wailsRuntime.SaveDialogOptions{
-		Title:           "Export Search Results",
-		DefaultFilename: defaultName,
-		Filters: []wailsRuntime.FileFilter{
-			{DisplayName: filterDisplayName, Pattern: filterPattern},
-		},
+	app := application.Get()
+	if app == nil || a.getCtx() == nil {
+		return "", fmt.Errorf("application not ready for export dialog")
 	}
-
-	savePath, err := wailsRuntime.SaveFileDialog(a.getCtx(), dialogOptions)
+	savePath, err := app.Dialog.SaveFile().SetMessage("Export Search Results").
+		SetFilename(defaultName).AddFilter(filterDisplayName, filterPattern).PromptForSingleSelection()
 	if err != nil {
 		return "", fmt.Errorf("export dialog failed: %w", err)
 	}

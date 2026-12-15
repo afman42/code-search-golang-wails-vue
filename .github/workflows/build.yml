@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
 
+env:
+  # Keep these in sync with go.mod (github.com/wailsapp/wails/v3) and
+  # frontend/package.json (@wailsio/runtime). A CLI newer than the library is a
+  # real breakage source.
+  WAILS_VERSION: v3.1.0
+  TASK_VERSION: v3.49.1
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -31,10 +38,13 @@ jobs:
         run: npm ci
         working-directory: frontend
 
+      # Wails v3 on Linux links GTK4 + WebKitGTK 6.0 by default (see the
+      # `#cgo linux pkg-config: gtk4 webkitgtk-6.0` directive in the library).
+      # The GTK3/WebKit2GTK-4.1 combination is only used with -tags gtk3.
       - name: Install Linux Dependencies
         run: |
           sudo apt update
-          sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev libwebkit2gtk-4.1-0 build-essential curl file git
+          sudo apt install -y libgtk-4-dev libwebkitgtk-6.0-dev build-essential curl file git
 
       - name: Cache Playwright browsers
         uses: actions/cache@v4
@@ -51,7 +61,6 @@ jobs:
       - name: Build Frontend Dist
         run: npm run build
         working-directory: frontend
-
 
       - name: Go Format Check
         run: |
@@ -144,51 +153,56 @@ jobs:
       - name: Install Obfuscated Garble
         run: go install mvdan.cc/garble@v0.17.0
 
+      # Wails v3 links GTK4 + WebKitGTK 6.0 by default; upx/strip shrink the
+      # release binaries and mingw gcc provides CGO for the Windows cross-build.
       - name: Install Linux Dependencies
         run: |
           sudo apt update
-          sudo apt install -y libgtk-3-dev upx-ucl
-          sudo apt install -y libwebkit2gtk-4.1-dev libwebkit2gtk-4.1-0 build-essential curl file git
+          sudo apt install -y libgtk-4-dev libwebkitgtk-6.0-dev upx-ucl
+          sudo apt install -y build-essential curl file git
           # Cross-compilation tools for Windows: mingw gcc for CGO + strip
           sudo apt install -y gcc-mingw-w64-x86-64
 
-      - name: Install Wails CLI
-        # Version tracks github.com/wailsapp/wails/v2 in go.mod. A CLI newer
-        # than the library is a real breakage source.
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.16.0
+      - name: Install Wails3 CLI
+        # Version tracks github.com/wailsapp/wails/v3 in go.mod.
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
 
+      - name: Install Task
+        run: go install github.com/go-task/task/v3/cmd/task@${{ env.TASK_VERSION }}
+
+      # The task scaffold (build/Taskfile.yml, build/<platform>/Taskfile.yml)
+      # infers the `production` build tag itself; passing `-tags production` to
+      # `wails3 build` as well yields a duplicated `-tags production,production`.
       - name: Build for Linux
         run: |
           go mod tidy
-          # Optimize build: use -trimpath -buildmode=pie for smaller binaries
-          wails build -platform linux --tags webkit2_41 -obfuscated -trimpath -ldflags "-s -w -buildmode=pie" -o code-search-golang-linux
+          task build GOOS=linux
           # Strip any remaining metadata that Go's -s -w might miss
-          strip -s ./build/bin/code-search-golang-linux
+          strip -s ./bin/code-search-golang
           # Compress with maximum UPX settings
-          upx --best --lzma ./build/bin/code-search-golang-linux
+          upx --best --lzma ./bin/code-search-golang
         working-directory: .
 
       - name: Build for Windows
         run: |
           go mod tidy
-          # Optimize build: use -trimpath for smaller binaries. -buildmode=pie
-          # is ELF-only and is NOT supported when targeting PE/Windows, so it
-          # is omitted here (it remains enabled on the Linux build above).
-          wails build -platform windows -obfuscated -trimpath -ldflags "-s -w" -o code-search-golang-windows.exe
+          # CGO is disabled for the Windows cross-build, so the purego
+          # WebView2 backend is used and no mingw toolchain is required.
+          task build GOOS=windows CGO_ENABLED=0
           # Strip PE binary using mingw-w64 cross-strip tool
-          x86_64-w64-mingw32-strip -s ./build/bin/code-search-golang-windows.exe
+          x86_64-w64-mingw32-strip -s ./bin/code-search-golang.exe
           # Compress with maximum UPX settings
-          upx --best --lzma ./build/bin/code-search-golang-windows.exe
+          upx --best --lzma ./bin/code-search-golang.exe
         working-directory: .
 
       - name: Upload Artifacts (Linux)
         uses: actions/upload-artifact@v4
         with:
           name: code-search-golang-linux
-          path: ./build/bin/code-search-golang-linux
+          path: ./bin/code-search-golang
 
       - name: Upload Artifacts (Windows)
         uses: actions/upload-artifact@v4
         with:
           name: code-search-golang-windows
-          path: ./build/bin/code-search-golang-windows.exe
+          path: ./bin/code-search-golang.exe

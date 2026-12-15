@@ -1,6 +1,5 @@
 import { ref, shallowRef } from "vue";
 import { ReplaceInFiles as GoReplaceInFiles } from "@wails/go/main/App";
-import { main } from "@wails/go/models";
 import { EventsOn } from "@wails/runtime";
 import type {
   ReplacePhase,
@@ -108,7 +107,7 @@ export function useReplace(
       previewedReplacement = replacement.value;
       const result = await withProgress(() =>
         GoReplaceInFiles(
-          new main.ReplaceRequest(buildReplaceRequest(data, previewedReplacement, false)),
+          buildReplaceRequest(data, previewedReplacement, false),
         ),
       );
       preview.value = result;
@@ -137,7 +136,7 @@ export function useReplace(
     try {
       const result = await withProgress(() =>
         GoReplaceInFiles(
-          new main.ReplaceRequest(buildReplaceRequest(data, previewedReplacement, true)),
+          buildReplaceRequest(data, previewedReplacement, true),
         ),
       );
       toastManager.success(
