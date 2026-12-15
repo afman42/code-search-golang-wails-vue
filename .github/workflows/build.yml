@@ -58,6 +58,11 @@ jobs:
         run: npx playwright install --with-deps chromium chrome
         working-directory: frontend
 
+      - name: Generate Wails bindings for frontend tests
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+          wails3 generate bindings -f '-tags production' -clean=true -ts
+
       - name: Build Frontend Dist
         run: npm run build
         working-directory: frontend
