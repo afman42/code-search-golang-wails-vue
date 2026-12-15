@@ -21,7 +21,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.26.6"
+          go-version: "1.26.12"
           cache: true
 
       # Frontend toolchain, lint, and E2E are OS-independent; running them on
@@ -80,19 +80,19 @@ jobs:
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.13.2
+          version: v2.16.0
 
       # Tool versions are pinned. Unpinned `@latest` made builds
       # non-reproducible: a new upstream release could fail CI with no repo
       # change, and two runs of the same commit could disagree.
       - name: staticcheck
         run: |
-          go install honnef.co/go/tools/cmd/staticcheck@v0.7.0
+          go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
           staticcheck ./...
 
       - name: govulncheck
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           govulncheck ./...
 
       # Runs on ALL THREE OSes — this is the step the matrix exists for.
@@ -146,7 +146,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.26.6"
+          go-version: "1.26.12"
           cache: true
 
       - name: Install Frontend Dependencies
