@@ -4,9 +4,17 @@ import vue from "@vitejs/plugin-vue";
 // https://vitejs.dev/config/
 // Aliases (@/, @wails/) are defined in tsconfig.json `paths` and resolved
 // natively by Vite via resolve.tsconfigPaths.
-export default defineConfig({
-  plugins: [vue()],
+import wails from "@wailsio/runtime/plugins/vite";
+import { fileURLToPath } from "node:url";
+
+const mock = fileURLToPath(new URL("./src/mocks/wailsMock.ts", import.meta.url));
+
+export default defineConfig(({ command }) => {
+  const mockBackend = command === "serve" && process.env.VITE_WAILS_MOCK === "1";
+  return {
+  plugins: [vue(), !mockBackend && wails("./bindings")],
   resolve: {
+    alias: mockBackend ? { "@wails/go/main/App": mock, "@wails/runtime": mock } : {},
     tsconfigPaths: true,
   },
   build: {
@@ -28,4 +36,5 @@ export default defineConfig({
       },
     },
   },
+  };
 });

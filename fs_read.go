@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/sirupsen/logrus"
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // ValidateDirectory checks if a directory exists and is accessible for reading.
@@ -176,7 +176,8 @@ func (a *App) SelectDirectory(title string) (string, error) {
 
 	// Check if we have a valid context (locked copy: startup's write races reads)
 	ctx := a.getCtx()
-	if ctx == nil {
+	app := application.Get()
+	if ctx == nil || app == nil {
 		a.logWarn("No valid context available for directory selection dialog", logrus.Fields{})
 		return "", fmt.Errorf("no valid context available for dialog - application may not be fully initialized")
 	}
@@ -185,13 +186,8 @@ func (a *App) SelectDirectory(title string) (string, error) {
 		"title": title,
 	})
 
-	// Prepare dialog options with the provided title
-	dialogOptions := wailsRuntime.OpenDialogOptions{
-		Title: title,
-	}
-
-	// Use Wails runtime OpenDirectoryDialog to show the native dialog
-	selectedPath, err := wailsRuntime.OpenDirectoryDialog(ctx, dialogOptions)
+	selectedPath, err := app.Dialog.OpenFile().SetTitle(title).
+		CanChooseFiles(false).CanChooseDirectories(true).PromptForSingleSelection()
 	if err != nil {
 		a.logError("Failed to open directory dialog", err, logrus.Fields{
 			"title": title,

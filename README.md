@@ -77,7 +77,7 @@ A cross-platform desktop app for searching text and regular expressions across c
 | ------------- | -------------------------------------------- |
 | Backend       | Go 1.25, logrus, nxadm/tail                  |
 | Frontend      | Vue 3, TypeScript, Vite, highlight.js         |
-| Bridge        | Wails v2 (generated TypeScript bindings)      |
+| Bridge        | Wails v3.1.0 (generated TypeScript bindings)  |
 | Backend tests | Go `testing` (41 test files, 83.0% statement coverage) |
 | Frontend tests| Vitest + @vue/test-utils (48 test files, 730 tests) |
 | E2E tests     | Playwright (41 flow tests across 7 specs, mock backend) |
@@ -86,15 +86,19 @@ A cross-platform desktop app for searching text and regular expressions across c
 
 ```bash
 # Prerequisites: Go 1.25+ (go.mod pins 1.25.0; golangci-lint v2 and staticcheck
-# need Go >= 1.26, and CI's setup-go uses 1.26.6), Node 24.x+, Wails CLI
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+# need Go >= 1.26, and CI's setup-go uses 1.26.6), Node 24.x+, Wails3 CLI and Task
+# (github.com/go-task/task). Keep the CLI version in sync with the
+# github.com/wailsapp/wails/v3 version in go.mod.
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+go install github.com/go-task/task/v3/cmd/task@v3
 
 git clone <repo-url> && cd code-search-golang-wails-vue
 go mod tidy
 cd frontend && npm install && cd ..
 
-wails dev      # hot-reload development server
-wails build    # production binary in build/bin/
+task dev       # hot-reload development server (Wails dev mode)
+task build     # production binary in bin/
+task package   # platform installer/package (NSIS or MSIX on Windows)
 ```
 
 ## Usage
@@ -156,7 +160,12 @@ Results show the match with context. Click any result to open the file preview m
 ├── app_shared.go            # Shared path validation + editor PATH lookup + zombie-safe runCommand + appendPath
 ├── *_test.go                # Backend test suites (41 files)
 ├── go.mod / go.sum
-├── wails.json
+├── Taskfile.yml             # Wails v3 task runner (build/package/run/dev)
+├── build/
+│   ├── config.yml           # Wails v3 build manifest (app info, dev mode)
+│   ├── Taskfile.yml         # Shared frontend/bindings/assets tasks
+│   ├── linux/ windows/ darwin/   # Per-platform build + packaging tasks
+│   └── appicon.png          # Icon source (icons.icns / icon.ico generated)
 ├── .golangci.yml            # golangci-lint v2 config (errcheck/staticcheck narrowing)
 ├── .githooks/pre-commit     # Opt-in commit gate (gofmt/vet/lint/staticcheck/govulncheck/test -short; vue-tsc/vitest/knip)
 ├── run_tests.sh             # Full validation (Go + Vitest + vue-tsc; RUN_E2E=1 adds Playwright)
@@ -177,7 +186,7 @@ Results show the match with context. Click any result to open the file preview m
     │   ├── services/        # syntax highlighting, app initialization
     │   ├── mocks/           # wailsMock.ts — browser stand-in for the Go backend (E2E/dev)
     │   ├── constants/ types/ utils/ assets/    # utils/diffUtils.ts, errorUtils.ts, fuzzyMatch.ts, localStorageUtils.ts, ...
-    │   └── wailsjs/         # Generated Wails bindings
+    │   └── bindings/       # Generated Wails v3 bindings (`@wails/go/main/App`)
     ├── tests/               # Vitest specs (48 files), mocks, fixtures, services
     └── playwright-tests/    # Playwright E2E flow specs
 ```

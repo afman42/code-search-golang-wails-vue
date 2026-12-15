@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MsixPackagingToolTemplate
+    xmlns="http://schemas.microsoft.com/msix/packaging/msixpackagingtool/template/2022">
+    <Settings
+        AllowTelemetry="false"
+        ApplyACLsToPackageFiles="true"
+        GenerateCommandLineFile="true"
+        AllowPromptForPassword="false">
+    </Settings>
+    <Installer
+        Path="code-search-golang"
+        Arguments=""
+        InstallLocation="C:\Program Files\Code Search\Code Search Golang">
+    </Installer>
+    <PackageInformation
+        PackageName="Code Search Golang"
+        PackageDisplayName="Code Search Golang"
+        PublisherName="CN=Code Search"
+        PublisherDisplayName="Code Search"
+        Version="0.1.0.0"
+        PackageDescription="Search Go source code across your projects">
+        <Capabilities>
+            <Capability Name="runFullTrust" />
+            
+        </Capabilities>
+        <Applications>
+            <Application
+                Id="com.codesearch.golang"
+                Description="Search Go source code across your projects"
+                DisplayName="Code Search Golang"
+                ExecutableName="code-search-golang"
+                EntryPoint="Windows.FullTrustApplication">
+                
+            </Application>
+        </Applications>
+        <Resources>
+            <Resource Language="en-us" />
+        </Resources>
+        <Dependencies>
+            <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.19041.0" />
+        </Dependencies>
+        <Properties>
+            <Framework>false</Framework>
+            <DisplayName>Code Search Golang</DisplayName>
+            <PublisherDisplayName>Code Search</PublisherDisplayName>
+            <Description>Search Go source code across your projects</Description>
+            <Logo>Assets\AppIcon.png</Logo>
+        </Properties>
+    </PackageInformation>
+    <SaveLocation PackagePath="code-search-golang.msix" />
+    <PackageIntegrity>
+        <CertificatePath></CertificatePath>
+    </PackageIntegrity>
+</MsixPackagingToolTemplate>

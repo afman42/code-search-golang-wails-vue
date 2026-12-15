@@ -1,4 +1,8 @@
 build/bin
+bin/
+
+# Task runner local cache (.task/)
+.task/
 node_modules
 frontend/dist
 code-search-golang

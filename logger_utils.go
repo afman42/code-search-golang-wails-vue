@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // maxLogFileSize caps the on-disk log file size. When logs/app.log exceeds
@@ -235,8 +235,8 @@ func (a *App) logInfo(message string, fields logrus.Fields) {
 	}
 	a.emitToManager("info", message, fields, nil)
 	// Also send to Wails runtime for console output
-	if ctx := a.getCtx(); ctx != nil {
-		wailsRuntime.LogInfo(ctx, message)
+	if app := application.Get(); app != nil {
+		app.Logger.Info(message)
 	}
 }
 
@@ -247,8 +247,8 @@ func (a *App) logWarn(message string, fields logrus.Fields) {
 	}
 	a.emitToManager("warning", message, fields, nil)
 	// Also send to Wails runtime for console output
-	if ctx := a.getCtx(); ctx != nil {
-		wailsRuntime.LogWarning(ctx, message)
+	if app := application.Get(); app != nil {
+		app.Logger.Warn(message)
 	}
 }
 
@@ -270,12 +270,8 @@ func (a *App) logError(message string, err error, fields logrus.Fields) {
 	}
 	a.emitToManager("error", message, fields, err)
 	// Also send to Wails runtime for console output
-	if ctx := a.getCtx(); ctx != nil {
-		if err != nil {
-			wailsRuntime.LogError(ctx, message+": "+err.Error())
-		} else {
-			wailsRuntime.LogError(ctx, message)
-		}
+	if app := application.Get(); app != nil {
+		app.Logger.Error(message, "error", err)
 	}
 }
 
@@ -340,7 +336,9 @@ func (a *App) safeEmitEvent(eventName string, data any) {
 				}, nil)
 			}
 		}()
-		wailsRuntime.EventsEmit(ctx, eventName, data)
+		if app := application.Get(); app != nil {
+			app.Event.Emit(eventName, data)
+		}
 	}
 	emitViaWails()
 }
