@@ -85,7 +85,7 @@ A cross-platform desktop app for searching text and regular expressions across c
 ## Quick start
 
 ```bash
-# Prerequisites: Go 1.25+ (go.mod pins 1.25.0; golangci-lint v2 and staticcheck
+# Prerequisites: Go 1.26+ (go.mod pins 1.26.0; golangci-lint v2 and staticcheck
 # need Go >= 1.26, and CI's setup-go uses 1.26.6), Node 24.x+, Wails3 CLI and Task
 # (github.com/go-task/task). Keep the CLI version in sync with the
 # github.com/wailsapp/wails/v3 version in go.mod.
@@ -186,8 +186,8 @@ Results show the match with context. Click any result to open the file preview m
     │   ├── services/        # syntax highlighting, app initialization
     │   ├── mocks/           # wailsMock.ts — browser stand-in for the Go backend (E2E/dev)
     │   ├── constants/ types/ utils/ assets/    # utils/diffUtils.ts, errorUtils.ts, fuzzyMatch.ts, localStorageUtils.ts, ...
-    │   └── bindings/       # Generated Wails v3 bindings (`@wails/go/main/App`)
-    ├── tests/               # Vitest specs (48 files), mocks, fixtures, services
+    │   └── (bindings live in ../bindings — generated Wails v3 output, aliased as `@wails/go/main/App`)
+    ├── tests/               # Vitest specs (50 files, 738 tests), mocks, fixtures, services
     └── playwright-tests/    # Playwright E2E flow specs
 ```
 
@@ -251,7 +251,11 @@ CI runs the Go test suite on `ubuntu-latest` only. That means `appDarwin.go` (`/
 
 - **No results?** Check the directory exists, query isn't too strict, and extension/exclude filters aren't removing expected files. Files > 10 MB are skipped.
 - **Slow on large trees?** Add exclude patterns like `node_modules` and `.git`. Lower max results or simplify expensive regexes.
-- **Build issues?** Run `go mod tidy && cd frontend && npm install`. Update Wails CLI with `go install github.com/wailsapp/wails/v2/cmd/wails@latest`.
+- **Build issues?** Run `go mod tidy && cd frontend && npm install`.
+  Update the Wails3 CLI with `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`,
+  keeping it in sync with the `github.com/wailsapp/wails/v3` version in `go.mod`.
+  The v2 CLI (`wails build`) no longer works — `wails.json` was removed in the
+  v3 migration and the entry point is now the Taskfile (`task build`).
 
 ## License
 

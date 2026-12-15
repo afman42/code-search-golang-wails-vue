@@ -2,7 +2,8 @@
 
 Vue 3 + TypeScript frontend for a [Wails](https://wails.io)-based code-search
 tool. The Go backend exposes search, file-read, symbol-index, and
-editor-detection bindings through `wailsjs/`; this frontend consumes them and
+editor-detection bindings through Wails v3's generated `bindings/` directory; this
+frontend consumes them and
 renders the full search → results → preview UX.
 
 ## Tech Stack
@@ -12,7 +13,7 @@ renders the full search → results → preview UX.
 - **Vite 8** — dev server + bundler
 - **Vitest** — unit tests (jsdom)
 - **Playwright** — end-to-end tests
-- **Wails** — generates the Go↔JS bindings under `wailsjs/` (do not hand-edit)
+- **Wails v3** — generates the Go↔JS bindings under `bindings/` (do not hand-edit)
 
 ## Getting Started
 
@@ -53,13 +54,13 @@ frontend/
 │   └── mocks/                       # wailsMock.ts for dev/test
 ├── tests/
 │   ├── unit/                        # *.spec.ts, mirrors src/ tree
-│   ├── __mocks__/                   # wailsjs mock bindings
+│   ├── __mocks__/                   # wailsjs mock bindings (historical path; aliased)
 │   └── fixtures/
 ├── playwright-tests/                # Playwright e2e specs (the only e2e location)
-├── wailsjs/                         # Generated Wails bindings (do not hand-edit)
+├── bindings/                        # Generated Wails v3 bindings (do not hand-edit)
 ├── tsconfig.json
 ├── vite.config.ts
-├── knip.json                        # Dead-code report config: ignores wailsjs/ + barrel index files
+├── knip.json                        # Dead-code report config: ignores bindings/ + barrel index files
 └── vitest.config.ts
 ```
 
@@ -70,7 +71,7 @@ Two path aliases are defined in `tsconfig.json` `paths`:
 | Alias | Resolves to | Use for |
 |:---|:---|:---|
 | `@/` | `src/` | All application source imports |
-| `@wails/` | `wailsjs/` | Generated Wails Go↔JS bindings |
+| `@wails/` | `bindings/` (via `tsconfig.json` `paths`) | Generated Wails Go↔JS bindings |
 
 `vite.config.ts` resolves them natively via `resolve.tsconfigPaths: true`
 (Vite 8+). `vitest.config.ts` mirrors them as explicit `resolve.alias` entries
@@ -86,7 +87,7 @@ import { EventsOn } from '@wails/runtime';
 // ❌ Incorrect — relative paths or direct file imports
 import type { SearchState } from '../../types/search';
 import EditorSelect from './EditorSelect.vue';
-import { SearchWithProgress } from '../../wailsjs/go/main/App';
+import { SearchWithProgress } from '../../wailsjs/go/main/App';  // no — use `@wails/go/main/App`
 ```
 
 Barrel `index.ts` files exist in `types/`, `components/ui/`, `components/`,

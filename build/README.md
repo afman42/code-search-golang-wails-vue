@@ -1,35 +1,56 @@
 # Build Directory
 
-The build directory is used to house all the build files and assets for your application. 
+Build files and assets consumed by `wails3` (Wails v3) and the Task targets in
+`Taskfile.yml`. Nothing here is invoked directly — `task build`, `task package`,
+and `task dev` dispatch through the root Taskfile into the per-platform
+Taskfiles below.
 
 The structure is:
 
-* bin - Output directory
-* darwin - macOS specific files
-* windows - Windows specific files
+* `bin/` — build output (gitignored; v3 changed this from `build/bin`)
+* `Taskfile.yml` — shared frontend/build tasks
+* `config.yml` — `wails3` project config (`task dev` passes it via `-config`)
+* `appicon.png` — source icon; platform icons derive from it
+* `darwin/` — macOS specific files
+* `linux/` — Linux specific files (`nfpm` deb/rpm, AppImage)
+* `windows/` — Windows specific files (`nsis` installer, MSIX)
 
-## Mac
+## macOS
 
-The `darwin` directory holds files specific to Mac builds.
-These may be customised and used as part of the build. To return these files to the default state, simply delete them
-and
-build with `wails build`.
+The `darwin` directory holds files specific to Mac builds. To return these to
+the default state, delete them and rebuild with `task build GOOS=darwin`.
 
-The directory contains the following files:
+- `Info.plist` — main plist used for Mac builds (`task build`).
+- `Info.dev.plist` — same, but used by `task dev`.
+- `icons.icns`, `Assets.car`, `dmg-background.png`, `dmg-file-icon*.png` — icon
+  and DMG assets.
+- `Taskfile.yml` — `build`/`package`/`run` targets for `GOOS=darwin`.
 
-- `Info.plist` - the main plist file used for Mac builds. It is used when building using `wails build`.
-- `Info.dev.plist` - same as the main plist file but used when building using `wails dev`.
+Cross-compiling from Linux requires a Darwin C toolchain (`clang`); without it
+`GOOS=darwin go build ./...` fails inside `runtime/cgo` with
+`C compiler "clang" not found`. That is a host limitation, not a repo defect.
+
+## Linux
+
+- `nfpm/nfpm.yaml` — deb/rpm package metadata; `nfpm/scripts/*` are the
+  pre/post install/remove hooks.
+- `appimage/build.sh` — AppImage packaging.
+- `code-search-golang.desktop`, `desktop/` — XDG desktop entry.
+- `Taskfile.yml` — `build`/`package`/`run` targets for `GOOS=linux`.
 
 ## Windows
 
-The `windows` directory contains the manifest and rc files used when building with `wails build`.
-These may be customised for your application. To return these files to the default state, simply delete them and
-build with `wails build`.
+- `nsis/project.nsi`, `nsis/wails_tools.nsh` — NSIS installer sources. Wails v3
+  moved these from `installer/` to `nsis/`; the old paths no longer exist.
+- `msix/app_manifest.xml`, `msix/template.xml` — MSIX packaging.
+- `icon.ico` — application icon. Replace this file to change it; if missing, one
+  is generated from `appicon.png`.
+- `info.json` — Windows build metadata, used by the installer and by the
+  executable's right-click → properties → details.
+- `wails.exe.manifest` — main application manifest.
+- `Taskfile.yml` — `build`/`package`/`run` targets for `GOOS=windows`.
 
-- `icon.ico` - The icon used for the application. This is used when building using `wails build`. If you wish to
-  use a different icon, simply replace this file with your own. If it is missing, a new `icon.ico` file
-  will be created using the `appicon.png` file in the build directory.
-- `installer/*` - The files used to create the Windows installer. These are used when building using `wails build`.
-- `info.json` - Application details used for Windows builds. The data here will be used by the Windows installer,
-  as well as the application itself (right click the exe -> properties -> details)
-- `wails.exe.manifest` - The main application manifest file.
+Windows builds work from Linux: `GOOS=windows go build ./...` and
+`GOOS=windows go build -tags purego ./...` both pass. The `purego` tag avoids
+cgo, which v3 requires when `CGO_ENABLED=1` (see the `buildguard` check in
+`wailsapp/wails/v3`).
