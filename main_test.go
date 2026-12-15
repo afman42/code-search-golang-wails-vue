@@ -21,10 +21,17 @@ import (
 func TestMain(m *testing.M) {
 	// IgnoreAnyFunction (not Top): leaked workers park in runtime/syscall
 	// frames, so the product frame is mid-stack, never top.
+	//
+	// startAndReap is the same shape of exception: it reaps its child in a
+	// background goroutine by design, so a test that calls it returns while
+	// cmd.Wait is still in pidfd_wait. The re-entrancy bug this catches is real
+	// (a lost Wait leaks a zombie for the app's lifetime) but goleak cannot
+	// see it — it fires on the goroutine that must exist.
 	goleak.VerifyTestMain(m,
 		goleak.IgnoreAnyFunction("code-search-golang.(*App).probeBinaryInParallel"),
 		goleak.IgnoreAnyFunction("code-search-golang.(*App).probeBinaryInParallel.func1"),
 		goleak.IgnoreAnyFunction("code-search-golang.(*App).probeBinaryInParallel.func2"),
 		goleak.IgnoreAnyFunction("code-search-golang.(*App).probeBinaryInParallel.func3"),
+		goleak.IgnoreAnyFunction("code-search-golang.startAndReap.func1"),
 	)
 }
